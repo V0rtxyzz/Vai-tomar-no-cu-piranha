@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100817">
+  <link rel="preload" href="abraco_transparente.webm" as="video" type="video/webm">
+  <link rel="preload" href="surpresa.mp4" as="video" type="video/mp4">
+  <title>Um abraço para você</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --pink: #ff9ccc;
+      --lilac: #d8b5ff;
+      --text: #fff2fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(92, 38, 88, .38), transparent 58%),
+        linear-gradient(145deg, #100817 0%, #1b1028 52%, #260f28 100%);
+    }
+
+    #rain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: .78;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 25%, rgba(8, 4, 14, .42) 100%);
+    }
+
+    main, .video-stage {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 560px);
+    }
+
+    .card {
+      padding: clamp(28px, 6vw, 48px) clamp(22px, 6vw, 42px);
+      text-align: center;
+      border: 1px solid rgba(255, 190, 230, .26);
+      border-radius: 27px;
+      background: rgba(30, 14, 39, .72);
+      box-shadow: 0 18px 70px rgba(0, 0, 0, .38), 0 0 35px rgba(220, 112, 190, .10);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      animation: arrive .9s ease both;
+    }
+
+    .message {
+      margin: 0 auto 30px;
+      max-width: 470px;
+      color: #fff0f8;
+      font-size: clamp(1.15rem, 4.5vw, 1.55rem);
+      line-height: 1.65;
+      text-wrap: pretty;
+      text-shadow: 0 2px 18px rgba(255, 140, 205, .15);
+    }
+
+    .message::first-letter { color: var(--pink); }
+
+    .hug-button {
+      min-width: 190px;
+      padding: 15px 34px;
+      border: 1px solid rgba(255,255,255,.32);
+      border-radius: 999px;
+      color: #32132f;
+      background: linear-gradient(135deg, #ffc0df, #d8b5ff);
+      box-shadow: 0 8px 28px rgba(239, 135, 202, .25);
+      font: 700 1.1rem Arial, sans-serif;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+    }
+
+    .hug-button:hover {
+      transform: translateY(-3px) scale(1.025);
+      box-shadow: 0 12px 34px rgba(239, 135, 202, .38);
+      filter: brightness(1.05);
+    }
+
+    .hug-button:active { transform: scale(.98); }
+    .hug-button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+
+    .video-stage {
+      display: grid;
+      place-items: center;
+      min-height: 75svh;
+      animation: arrive .65s ease both;
+    }
+
+    .sound-button {
+      position: fixed;
+      z-index: 3;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      padding: 12px 20px;
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 999px;
+      color: #32132f;
+      background: linear-gradient(135deg, #ffc0df, #d8b5ff);
+      font: 700 .95rem Arial, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(239, 135, 202, .25);
+    }
+
+    .hug-video {
+      display: block;
+      width: min(88vw, 470px);
+      max-height: 82svh;
+      height: auto;
+      object-fit: contain;
+      background: transparent;
+      filter: drop-shadow(0 12px 28px rgba(0, 0, 0, .35));
+    }
+
+    [hidden] { display: none !important; }
+
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(14px) scale(.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <main id="welcomeScreen">
+    <div class="card">
+      <p class="message">Olá princesa? Expresso minha mais profunda gratidão, com todo o apreço que minha alma nobre pode transmitir, por tamanha deferência recebida. Por obséquio, receba meus mais calorosos cumprimento!</p>
+      <button class="hug-button" id="hugButton" type="button">🫂 Abraço?</button>
+    </div>
+  </main>
+
+  <section class="video-stage" id="videoStage" aria-label="Vídeos" hidden>
+    <video
+      class="hug-video"
+      id="surpriseVideo"
+      src="surpresa.mp4"
+      muted
+      playsinline
+      webkit-playsinline
+      preload="auto"
+      fetchpriority="high"
+    ></video>
+    <video
+      class="hug-video"
+      id="hugVideo"
+      src="abraco_transparente.webm"
+      muted
+      loop
+      playsinline
+      webkit-playsinline
+      preload="auto"
+      fetchpriority="high"
+      hidden
+    ></video>
+  </section>
+
+  <main id="afterSurpriseScreen" hidden>
+    <div class="card">
+      <p class="message">E brincadeira fi vem aqui me dar um abraço!</p>
+      <button class="hug-button" id="realHugButton" type="button">🫂 Vem cá!</button>
+    </div>
+  </main>
+
+  <button class="sound-button" id="soundButton" type="button" aria-label="Ativar som" hidden>
+    🔇 Ativar som
+  </button>
+
+  <script>
+    // Chuva leve de números e emojis; limitada a 30 FPS para não pesar tanto.
+    (() => {
+      const canvas = document.getElementById('rain');
+      const ctx = canvas.getContext('2d', { alpha: true });
+      const symbols = '010101010101101001 0123456789';
+      let width = 0, height = 0, columns = [], gestures = [];
+      window.backgroundMode = 'rude';
+      let lastFrame = 0;
+      const frameInterval = 1000 / 30;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.ceil(width / 25);
+        columns = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          speed: .35 + Math.random() * 1.05,
+          size: 10 + Math.random() * 5
+        }));
+
+        gestures = Array.from({ length: Math.max(10, Math.min(22, Math.round(width / 30))) }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: 9 + Math.random() * 19,
+          speed: .25 + Math.random() * .65,
+          drift: (Math.random() - .5) * .35,
+          alpha: .18 + Math.random() * .48
+        }));
+      }
+
+      function draw(now) {
+        requestAnimationFrame(draw);
+        if (now - lastFrame < frameInterval) return;
+        lastFrame = now;
+        ctx.clearRect(0, 0, width, height);
+        ctx.textBaseline = 'top';
+
+        for (const col of columns) {
+          const char = symbols[Math.floor(Math.random() * symbols.length)];
+          ctx.font = `${col.size}px monospace`;
+          ctx.fillStyle = 'rgba(196, 143, 231, .34)';
+          ctx.fillText(char, col.x, col.y);
+          col.y += col.speed * 1.8;
+          if (col.y > height + 20) {
+            col.y = -20 - Math.random() * 100;
+            col.x = Math.random() * width;
+          }
+        }
+
+        for (const gesture of gestures) {
+          ctx.save();
+          ctx.globalAlpha = gesture.alpha;
+          ctx.font = `${gesture.size}px Arial`;
+          const symbol = window.backgroundMode === 'hearts' ? ['💗', '💕', '❤️'][Math.floor(Math.random() * 3)] : '🖕';
+          ctx.fillText(symbol, gesture.x, gesture.y);
+          ctx.restore();
+          gesture.y -= gesture.speed;
+          gesture.x += gesture.drift;
+          if (gesture.y < -30) {
+            gesture.y = height + 20;
+            gesture.x = Math.random() * width;
+          }
+          if (gesture.x < -30) gesture.x = width + 20;
+          if (gesture.x > width + 30) gesture.x = -20;
+        }
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      resize();
+      requestAnimationFrame(draw);
+    })();
+
+    const hugVideo = document.getElementById('hugVideo');
+    const surpriseVideo = document.getElementById('surpriseVideo');
+    const hugButton = document.getElementById('hugButton');
+    const realHugButton = document.getElementById('realHugButton');
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const afterSurpriseScreen = document.getElementById('afterSurpriseScreen');
+    const videoStage = document.getElementById('videoStage');
+    const soundButton = document.getElementById('soundButton');
+    let activeVideo = null;
+
+    // 50% de chance de acrescentar a frase brincalhona ao final da mensagem inicial.
+    const message = document.querySelector('#welcomeScreen .message');
+    if (Math.random() < 0.5) {
+      message.textContent += ' Ou não kkkk desempregada!';
+    }
+
+    // Os dois vídeos são pré-carregados, mas só são exibidos após a interação.
+    hugVideo.muted = true;
+    hugVideo.loop = true;
+    surpriseVideo.muted = true;
+    surpriseVideo.loop = false;
+
+    function startVideo(video) {
+      activeVideo = video;
+      soundButton.hidden = false;
+      soundButton.textContent = '🔇 Ativar som';
+      video.muted = true;
+      video.play().catch(() => {
+        soundButton.textContent = '▶ Tocar vídeo';
+      });
+    }
+
+    function showOriginalHug() {
+      window.backgroundMode = 'hearts';
+      surpriseVideo.pause();
+      surpriseVideo.hidden = true;
+      hugVideo.hidden = false;
+      welcomeScreen.hidden = true;
+      afterSurpriseScreen.hidden = true;
+      videoStage.hidden = false;
+      hugVideo.currentTime = 0;
+      startVideo(hugVideo);
+    }
+
+    // Ao terminar a surpresa, mostra o convite para o abraço de verdade.
+    surpriseVideo.addEventListener('ended', () => {
+      surpriseVideo.hidden = true;
+      videoStage.hidden = true;
+      soundButton.hidden = true;
+      afterSurpriseScreen.hidden = false;
+      window.backgroundMode = 'rude';
+    });
+
+    hugButton.addEventListener('click', () => {
+      welcomeScreen.hidden = true;
+      afterSurpriseScreen.hidden = true;
+      videoStage.hidden = false;
+      window.backgroundMode = 'rude';
+
+      // A cada abertura da surpresa: 50% vídeo novo, 50% vídeo antigo.
+      if (Math.random() < 0.5) {
+        hugVideo.pause();
+        hugVideo.hidden = true;
+        surpriseVideo.hidden = false;
+        surpriseVideo.currentTime = 0;
+        startVideo(surpriseVideo);
+      } else {
+        showOriginalHug();
+      }
+    });
+
+    realHugButton.addEventListener('click', showOriginalHug);
+
+    soundButton.addEventListener('click', async () => {
+      if (!activeVideo) return;
+      if (activeVideo.paused) {
+        try { await activeVideo.play(); } catch (error) {}
+      }
+      activeVideo.muted = !activeVideo.muted;
+      soundButton.textContent = activeVideo.muted ? '🔇 Ativar som' : '🔊 Desativar som';
+    });
+  </script>
+</body>
+</html>
